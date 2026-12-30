@@ -91,7 +91,7 @@ if [ ! -s "../${prefix}.find_circ.bed" ]; then
     exit 1
 fi
 
-rm -f *.bam *.bai *.fastq *.fa *.log *.bed *.txt
+rm -f *.bam *.bai *.fastq *.fa *.bed *.txt
 
 echo "Done for ${sample}, final result should be ${prefix}.find_circ.bed"
 echo "End find_circ for ${sample} at $(date)"

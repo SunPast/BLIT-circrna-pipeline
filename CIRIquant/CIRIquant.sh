@@ -71,7 +71,7 @@ if [ ! -s "../${prefix}.CIRI.bed" ]; then
     exit 1
 fi
 
-rm -f "${prefix}.gtf" "${prefix}.log"
+rm -f "${prefix}.gtf"
 rm -rf align circ
 
 echo "Done for ${sample}, final result should be ${prefix}.CIRI.bed"

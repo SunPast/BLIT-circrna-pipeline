@@ -73,7 +73,7 @@ if [ ! -s "../${prefix}.circexplorer2.bed" ]; then
     exit 1
 fi
 
-rm -f *.sam *.txt *.log
+rm -f *.sam *.txt
 
 echo "Done for ${sample}, final result should be ${prefix}.circexplorer2.bed"
 echo "End circexplorer2 for ${sample} at $(date)"

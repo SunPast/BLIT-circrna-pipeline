@@ -48,7 +48,7 @@ message("Merging result aggr files...")
 AllData = rbindlist(lapply(fileListAll, fread), use.names = TRUE, fill = TRUE)
 stopifnot(nrow(AllData) > 0)
 AllData[, id := paste(gene, strand, chr, start, end, sep = ":")]
-AllData[, tool := "four_methods"]  # 多样本聚合没法保留单样本的方法，不然聚合会有问题
+AllData[, tool := "four_methods"]  # per-sample tool methods are not retained after dataset-level aggregation
 AllData = dcast(AllData, id + gene + strand + chr + start + end + tool ~ sample, value.var = "count", fill = 0)
 colnames(AllData)[1:7] = c("id", "gene", "strand", "chrom", "startUpBSE", "endDownBSE", "tool")
 
@@ -56,7 +56,7 @@ colnames(AllData)[1:7] = c("id", "gene", "strand", "chrom", "startUpBSE", "endDo
 #id, gene, strand, chrom, startUpBSE, endDownBSE, tool, samples...
 #id: gene:strand:chrom:startUpBSE:endDownBSE
 
-# 当有参考的全部样本列表时，对没有检测到的样本全部用 0 填充
+# fill samples without detected circRNAs with 0 when the full sample list is provided
 if (!is.null(AllSampleList)) {
     if (length(diff_samples) > 0) {
         message("Filling non-detectable samples with 0...")

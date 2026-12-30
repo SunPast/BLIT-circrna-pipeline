@@ -71,8 +71,6 @@ rm -rf \
   *.bai \
   *.junction \
   *.tab \
-  Log.* \
-  *.log \
   *_STARtmp \
   *_STARgenome
 

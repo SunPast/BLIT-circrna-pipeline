@@ -7,10 +7,10 @@ import argparse
 from collections import Counter
 
 def list_fastq_files(directory, output_all, output_uniq):
-    # 获取目录下所有文件名
+    # list all filenames in the directory
     file_list = os.listdir(directory)
 
-    # 使用正则表达式匹配文件名，去掉后缀_2.fastq.gz或_1.fastq.gz (fq.gz is also supported)
+    # match _2.fastq.gz or _1.fastq.gz suffixes (.fq.gz is also supported) and capture the sample name
     fastq_files = []
     for file_name in file_list:
         match = re.match(r'(.+)_[fr]?\d.+f*q\.gz$', file_name)
