@@ -4,7 +4,7 @@ install_appmamba()
 
 TUNA_CF <- "https://mirrors.tuna.tsinghua.edu.cn/anaconda/cloud/conda-forge"
 TUNA_BC <- "https://mirrors.tuna.tsinghua.edu.cn/anaconda/cloud/bioconda"
-BASE <- "~/.local/share/R/blit/appmamba/envs"
+BASE <- path.expand("~/.local/share/R/blit/appmamba/envs")
 
 # =======================
 # QC: fastp
@@ -12,7 +12,7 @@ BASE <- "~/.local/share/R/blit/appmamba/envs"
 
 appmamba(
   "create", "--yes",
-  "-p", "~/.local/share/R/blit/appmamba/envs/fastp",
+  "-p", file.path(BASE, "fastp"),
   "-c", TUNA_CF,
   "-c", TUNA_BC,
   "fastp"
@@ -52,12 +52,15 @@ appmamba(
   "pip"
 )
 
-exec(
+status <- exec(
   file.path(BASE, "Circexplorer2/bin/pip"),
   "install",
   "circexplorer2"
 ) |>
   cmd_run()
+if (!isTRUE(status == 0L)) {
+  stop("pip install circexplorer2 failed with exit status ", status)
+}
 
 # =======================
 # CIRIquant
@@ -81,12 +84,15 @@ appmamba(
   "pip"
 )
 
-exec(
+status <- exec(
   file.path(BASE, "CIRIquant/bin/pip"),
   "install",
   "CIRIquant==1.1.2"
 ) |>
   cmd_run()
+if (!isTRUE(status == 0L)) {
+  stop("pip install CIRIquant failed with exit status ", status)
+}
 
 # =======================
 # circRNA_finder
