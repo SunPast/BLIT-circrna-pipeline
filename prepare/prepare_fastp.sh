@@ -2,20 +2,18 @@
 set -euo pipefail
 
 RAW_DIR=${RAW_FASTQ_DIR}
-OUT_DIR=${FASTP_DIR}
+OUT_DIR=${FASTP_OUTDIR}
+THREADS=${THREADS:-4}
 
 mkdir -p "$OUT_DIR"
 
-cd "$RAW_DIR" || { echo "Failed to change directory to $RAW_DIR"; exit 1; }
+cd "$RAW_DIR"
 
 echo "Starting fastp processing..."
 
-# Find R1 files and process
-find . -type f \( -name "*_1.fastq.gz" -o -name "*_R1.fastq.gz" \) | while read -r r1; do
-    # Remove leading ./
+while IFS= read -r r1; do
     r1="${r1#./}"
 
-    # Determine naming pattern and set r2 filename
     if [[ "$r1" == *_1.fastq.gz ]]; then
         r2="${r1/_1.fastq.gz/_2.fastq.gz}"
         prefix=$(basename "$r1" _1.fastq.gz)
@@ -31,39 +29,35 @@ find . -type f \( -name "*_1.fastq.gz" -o -name "*_R1.fastq.gz" \) | while read 
         continue
     fi
 
-    # Check if output already exists
-    if [[ -f "$OUT_DIR/$output_r1" ]] && [[ -f "$OUT_DIR/$output_r2" ]]; then
+    if [[ -s "$OUT_DIR/$output_r1" ]] && [[ -s "$OUT_DIR/$output_r2" ]]; then
         echo "Output already exists for $prefix, skipping..."
         continue
     fi
 
-    # Check if R2 file exists
-    if [ -f "$r2" ]; then
-        echo "Processing paired-end: $r1 and $r2"
-
-        base_r1=$(basename "$r1")
-        base_r2=$(basename "$r2")
-
-        # Run fastp
-        fastp -i "$r1" -I "$r2" \
-              -o "$OUT_DIR/$base_r1" \
-              -O "$OUT_DIR/$base_r2" \
-              -w 40 \
-              -j "$OUT_DIR/${prefix}.json" \
-              -h "$OUT_DIR/${prefix}.html" \
-              --detect_adapter_for_pe
-
-        # Verify output
-        if [[ -f "$OUT_DIR/$base_r1" ]] && [[ -f "$OUT_DIR/$base_r2" ]]; then
-            echo "Successfully processed: $prefix"
-        else
-            echo "Warning: Output files for $prefix may not have been created properly"
-        fi
-    else
-        echo "Error: Paired file $r2 not found for $r1"
-        # Optionally process as single-end or skip
-        # fastp -i "$r1" -o "$OUT_DIR/$base_r1" ...
+    if [[ ! -f "$r2" ]]; then
+        echo "[ERROR] Paired file $r2 not found for $r1" >&2
+        exit 1
     fi
-done
+
+    echo "Processing paired-end: $r1 and $r2"
+
+    base_r1=$(basename "$r1")
+    base_r2=$(basename "$r2")
+
+    fastp -i "$r1" -I "$r2" \
+          -o "$OUT_DIR/$base_r1" \
+          -O "$OUT_DIR/$base_r2" \
+          -w "$THREADS" \
+          -j "$OUT_DIR/${prefix}.json" \
+          -h "$OUT_DIR/${prefix}.html" \
+          --detect_adapter_for_pe
+
+    if [[ -s "$OUT_DIR/$base_r1" ]] && [[ -s "$OUT_DIR/$base_r2" ]]; then
+        echo "Successfully processed: $prefix"
+    else
+        echo "[ERROR] Output files for $prefix were not created" >&2
+        exit 1
+    fi
+done < <(find . -type f \( -name "*_1.fastq.gz" -o -name "*_R1.fastq.gz" \) | sort)
 
 echo "Processing completed. Output directory: $OUT_DIR"
