@@ -125,6 +125,7 @@ appmamba(
   "-c", TUNA_CF,
   "r-base=4.2",
   "r-data.table",
+  "r-yaml",
   "radian"
 )
 

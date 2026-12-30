@@ -73,8 +73,19 @@ run_call <- function() {
   }
 
   ciri_yaml <- cfg$reference$CIRI_config
-  if (is.null(ciri_yaml) || !nzchar(ciri_yaml) || !file.exists(ciri_yaml)) {
+  if (is.null(ciri_yaml) || !nzchar(ciri_yaml)) {
     ciri_yaml <- file.path(pipeline_dir, "CIRIquant/hg38.yml")
+  }
+  ciri_cfg <- if (file.exists(ciri_yaml)) {
+    tryCatch(yaml::read_yaml(ciri_yaml), error = function(e) NULL)
+  } else {
+    NULL
+  }
+  ciri_paths <- c(
+    unlist(ciri_cfg$tools, use.names = FALSE),
+    unlist(ciri_cfg$reference, use.names = FALSE)
+  )
+  if (is.null(ciri_cfg) || length(ciri_paths) == 0 || !all(file.exists(ciri_paths))) {
     generate_ciriquant_yaml(cfg, ciri_yaml)
   }
   generate_config_sh(cfg, config, ciri_yaml)

@@ -47,7 +47,7 @@ This reproduces the original pipeline's `justfile` installations using BLIT.
 | Circexplorer2  |             python=3.7, bwa, pip, circexplorer2              |
 |   CIRIquant    | python=2.7, bwa=0.7.17, hisat2=2.2.0, stringtie=2.1.1, samtools=1.10, CIRIquant=1.1.2 |
 | circRNA_finder |                circrna_finder, star, samtools                |
-|      aggr      |               r-base=4.2, r-data.table, radian               |
+|      aggr      |          r-base=4.2, r-data.table, r-yaml, radian           |
 
 ------
 
