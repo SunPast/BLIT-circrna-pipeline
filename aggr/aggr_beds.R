@@ -93,8 +93,14 @@ aggr_circRNA_beds = function(sample, methods) {
   }
 
   common_file = tempfile(tmpdir = OutDir, pattern = paste0(sample, ".common."), fileext = ".txt")
-  cmd = paste("cat", paste(shQuote(bed_files[!nonexists]), collapse = " "), "|", shQuote(commonPy), ">", shQuote(common_file))
-  status = system(cmd)
+  combined_file = tempfile(tmpdir = OutDir, pattern = paste0(sample, ".combined."), fileext = ".bed")
+  file.create(combined_file)
+  if (!all(file.append(combined_file, bed_files[!nonexists]))) {
+    unlink(combined_file)
+    stop("Failed to combine bed files for sample ", sample)
+  }
+  status = system2(commonPy, args = shQuote(combined_file), stdout = common_file)
+  unlink(combined_file)
   if (status != 0) {
     stop("common.py failed for sample ", sample, " (status ", status, ")")
   }
