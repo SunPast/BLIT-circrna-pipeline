@@ -19,12 +19,12 @@ def list_fastq_files(directory, output_all, output_uniq):
     counter = Counter(fastq_files)
 
     if output_all:
-        return set(fastq_files)
+        return sorted(set(fastq_files))
     elif output_uniq:
-        uniq_files = [file_name for file_name, count in counter.items() if count == 1]
+        uniq_files = sorted(file_name for file_name, count in counter.items() if count == 1)
         return uniq_files
     else:
-        filtered_files = [file_name for file_name, count in counter.items() if count == 2]
+        filtered_files = sorted(file_name for file_name, count in counter.items() if count == 2)
         return filtered_files
 
 def main():
