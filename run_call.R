@@ -81,11 +81,15 @@ run_call <- function() {
   } else {
     NULL
   }
-  ciri_paths <- c(
-    unlist(ciri_cfg$tools, use.names = FALSE),
-    unlist(ciri_cfg$reference, use.names = FALSE)
-  )
-  if (is.null(ciri_cfg) || length(ciri_paths) == 0 || !all(file.exists(ciri_paths))) {
+  ciri_paths <- if (is.list(ciri_cfg)) {
+    c(
+      unlist(ciri_cfg$tools, use.names = FALSE),
+      unlist(ciri_cfg$reference, use.names = FALSE)
+    )
+  } else {
+    character(0)
+  }
+  if (!is.list(ciri_cfg) || length(ciri_paths) == 0 || !all(file.exists(ciri_paths))) {
     generate_ciriquant_yaml(cfg, ciri_yaml)
   }
   generate_config_sh(cfg, config, ciri_yaml)
