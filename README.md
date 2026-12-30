@@ -1,4 +1,4 @@
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.18920618.svg)](https://doi.org/10.5281/zenodo.18920618)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.18920617.svg)](https://doi.org/10.5281/zenodo.18920617)
 
 # CircRNA Identification and Integration Pipeline (BLIT Version)
 
