@@ -2,6 +2,7 @@
 
 import os
 import re
+import sys
 import argparse
 from collections import Counter
 
@@ -42,7 +43,7 @@ def main():
 
     if not os.path.isdir(directory):
         print(f"Error: '{directory}' is not a valid directory.")
-        return
+        sys.exit(1)
 
     fastq_files = list_fastq_files(directory, output_all, output_uniq)
 
