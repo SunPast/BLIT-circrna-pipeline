@@ -25,8 +25,8 @@ if (!dir.exists(OutDir)) {
 }
 
 message("Scanning result aggr files...")
-fileList = list.files(InDir, pattern = "aggr.txt")
-fileListAll = list.files(InDir, pattern = "aggr.txt", full.names = TRUE)
+fileList = list.files(InDir, pattern = "\\.aggr\\.txt$")
+fileListAll = list.files(InDir, pattern = "\\.aggr\\.txt$", full.names = TRUE)
 f_size = file.info(fileListAll)$size > 0
 fileList = fileList[f_size]
 fileListAll = fileListAll[f_size]
@@ -45,8 +45,8 @@ if (!is.null(AllSampleList)) {
 }
 
 message("Merging result aggr files...")
-AllData = lapply(fileListAll, fread)
-AllData = rbindlist(AllData)
+AllData = rbindlist(lapply(fileListAll, fread), use.names = TRUE, fill = TRUE)
+stopifnot(nrow(AllData) > 0)
 AllData[, id := paste(gene, strand, chr, start, end, sep = ":")]
 AllData[, tool := "four_methods"]  # 多样本聚合没法保留单样本的方法，不然聚合会有问题
 AllData = dcast(AllData, id + gene + strand + chr + start + end + tool ~ sample, value.var = "count", fill = 0)
