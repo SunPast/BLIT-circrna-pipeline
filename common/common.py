@@ -9,9 +9,16 @@ def parse_bed_entry(line):
     return (chromosome, int(start), int(end))
 
 def find_common_entries(bed_entries, deviation=3, count_threshold=2):
+    if deviation == 0:
+        entry_counts = defaultdict(int)
+        for entry in bed_entries:
+            entry_counts[entry] += 1
+        return [entry for entry, count in entry_counts.items()
+                if count >= count_threshold]
+
     bed_entries_dict = defaultdict(int)
     common_entries = []
-    
+
     for entry in bed_entries:
 
         if len(bed_entries_dict) == 0:
