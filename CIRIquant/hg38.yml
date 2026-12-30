@@ -1,11 +1,9 @@
-name: hg38
-
+name: auto_build
 tools:
   bwa: /data/home/dingjia/.local/share/R/blit/appmamba/envs/CIRIquant/bin/bwa
   hisat2: /data/home/dingjia/.local/share/R/blit/appmamba/envs/CIRIquant/bin/hisat2
   samtools: /data/home/dingjia/.local/share/R/blit/appmamba/envs/CIRIquant/bin/samtools
   stringtie: /data/home/dingjia/.local/share/R/blit/appmamba/envs/CIRIquant/bin/stringtie
-
 reference:
   fasta: /data/home/dingjia/pipeline/GRCh38.primary_assembly.genome.fa
   gtf: /data/home/dingjia/pipeline/gencode.v34.annotation.gtf
