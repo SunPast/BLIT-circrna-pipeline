@@ -1,97 +1,111 @@
 library(blit)
 library(yaml)
 
-cfg <- yaml::read_yaml("input.yml")
+check_status <- function(status, what) {
+  if (!isTRUE(status == 0L)) {
+    stop(what, " failed with exit status ", status)
+  }
+  invisible(status)
+}
 
-pipeline_dir  <- cfg$data$pipeline_dir
-outdir        <- cfg$data$result_dir
-fqfile       <- file.path(pipeline_dir, "PHS003316.txt")
+run_aggr <- function() {
+  input_yml <- Sys.getenv("BLIT_INPUT_YML", "input.yml")
+  if (!file.exists(input_yml)) {
+    stop("Cannot find ", input_yml, "; run from the pipeline directory or set BLIT_INPUT_YML")
+  }
 
-aggr_dir <- file.path(outdir, "aggr")
-dir.create(aggr_dir, showWarnings = FALSE, recursive = TRUE)
+  cfg <- yaml::read_yaml(input_yml)
 
-sample_anno <- fqfile
+  pipeline_dir <- cfg$data$pipeline_dir
+  outdir       <- cfg$data$result_dir
+  fqfile       <- cfg$data$sample_list
+  aggr_dir     <- file.path(outdir, "aggr")
+  sample_anno  <- fqfile
 
-Sys.setenv(
-  GTF_PATH  = cfg$reference$gtf,
-  COMMON_PY = file.path(pipeline_dir, "common/common.py")
-)
+  if (!file.exists(fqfile)) stop("Sample list not found: ", fqfile)
 
-# ----- log -----
-run_aggr_log <- file.path(outdir, "RUN_AGGR.log")
-dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
-
-args_full  <- commandArgs(trailingOnly = FALSE)
-script_arg <- grep("--file=", args_full, value = TRUE)
-
-if (Sys.getenv("BLIT_MASTER_LOG") == "" && length(script_arg) > 0) {
-
-  log_file <- normalizePath(run_aggr_log, mustWork = FALSE)
-
-  script_path <- sub("--file=", "", script_arg)
-  script_path <- normalizePath(script_path, mustWork = FALSE)
-
-  cmd <- paste(
-    shQuote(file.path(Sys.getenv("R_HOME"), "bin", "Rscript")),
-    shQuote(script_path),
-    ">>", shQuote(log_file), "2>&1"
+  Sys.setenv(
+    GTF_PATH  = cfg$reference$gtf,
+    COMMON_PY = file.path(pipeline_dir, "common/common.py")
   )
 
-  Sys.setenv(BLIT_MASTER_LOG = "1")
-  exec("bash", "-c", cmd) |> cmd_run()
-  quit(save = "no")
-}
+  dir.create(outdir, showWarnings = FALSE, recursive = TRUE)
+  dir.create(aggr_dir, showWarnings = FALSE, recursive = TRUE)
 
-# ----- check -----
-cat("Checking if all tools have completed...\n")
+  run_aggr_log <- file.path(outdir, "RUN_AGGR.log")
+  log_con <- file(run_aggr_log, open = "at")
 
-check_completion <- function() {
-  methods <- c("CIRI", "find_circ", "circexplorer2", "circRNA_finder")
-  samples <- readLines(fqfile)
+  on.exit({
+    sink(type = "message")
+    sink()
+    close(log_con)
+  }, add = TRUE)
 
-  all_complete <- TRUE
-  for (sample in samples) {
-    for (method in methods) {
-      bed_file <- file.path(outdir, paste0(sample, ".", method, ".bed"))
-      if (!file.exists(bed_file) || file.info(bed_file)$size == 0) {
-        cat("Missing or empty:", basename(bed_file), "\n")
-        all_complete <- FALSE
+  sink(log_con, split = TRUE)
+  sink(log_con, type = "message")
+
+  cat("========== BLIT AGGR START ==========\n")
+  cat("Time :", format(Sys.time()), "\n")
+  cat("Log  :", run_aggr_log, "\n\n")
+
+  # ============================================================
+  # CHECK
+  # ============================================================
+
+  cat("Checking if all tools have completed...\n")
+
+  check_completion <- function() {
+    methods <- c("CIRI", "find_circ", "circexplorer2", "circRNA_finder")
+    samples <- readLines(fqfile)
+    samples <- samples[nzchar(samples)]
+    all_complete <- TRUE
+    for (sample in samples) {
+      for (method in methods) {
+        bed_file <- file.path(outdir, paste0(sample, ".", method, ".bed"))
+        if (!file.exists(bed_file) || file.info(bed_file)$size == 0) {
+          cat("Missing or empty:", basename(bed_file), "\n")
+          all_complete <- FALSE
+        }
       }
     }
+    all_complete
   }
-  all_complete
+
+  if (!check_completion()) stop("Missing BED files")
+
+  # ============================================================
+  # STEP 1
+  # ============================================================
+
+  cat("[STEP 1] aggr_beds\n")
+
+  cmd1 <- exec(
+    "Rscript",
+    file.path(pipeline_dir, "aggr/aggr_beds.R"),
+    outdir,
+    aggr_dir
+  ) |> cmd_condaenv("aggr")
+
+  check_status(cmd_run(cmd1, stdout = log_con, stderr = log_con), "aggr_beds.R")
+
+  # ============================================================
+  # STEP 2
+  # ============================================================
+
+  cat("[STEP 2] aggr_dataset\n")
+
+  cmd2 <- exec(
+    "Rscript",
+    file.path(pipeline_dir, "aggr/aggr_dataset.R"),
+    aggr_dir,
+    aggr_dir,
+    sample_anno
+  ) |> cmd_condaenv("aggr")
+
+  check_status(cmd_run(cmd2, stdout = log_con, stderr = log_con), "aggr_dataset.R")
+
+  cat("\n========== BLIT AGGR END ==========\n")
+  cat("Full log:", run_aggr_log, "\n")
 }
 
-if (!check_completion()) {
-  stop("Not all tools finished. Fix missing BEDs first.")
-}
-
-cat("All tools completed. Starting aggregation...\n")
-
-# ================================
-# Step 1 — aggr_beds
-# ================================
-exec(
-  "Rscript",
-  file.path(pipeline_dir, "aggr/aggr_beds.R"),
-  outdir,
-  aggr_dir
-) |>
-  cmd_condaenv("aggr") |>
-  cmd_run()
-
-# ================================
-# Step 2 — aggr_dataset
-# ================================
-exec(
-  "Rscript",
-  file.path(pipeline_dir, "aggr/aggr_dataset.R"),
-  aggr_dir,
-  aggr_dir,
-  sample_anno
-) |>
-  cmd_condaenv("aggr") |>
-  cmd_run()
-
-cat("\nAggr finished\n")
-cat("Aggregated results in:", aggr_dir, "\n")
+run_aggr()
